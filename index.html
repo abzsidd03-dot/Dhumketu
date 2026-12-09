@@ -14,7 +14,7 @@
   <!-- Historical & Literary Bengali Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700&family=Galada&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -91,13 +91,66 @@
         radial-gradient(ellipse at 88% 92%, rgba(130, 92, 44, 0.24) 0%, transparent 45%),
         linear-gradient(175deg, var(--paper-base) 0%, var(--paper-mid) 54%, var(--paper-dark) 100%);
       color: var(--ink-primary);
-      font-family: 'Noto Serif Bengali', 'Tiro Bangla', serif;
+      font-family: 'Galada', 'Tiro Bangla', 'Hind Siliguri', cursive;
       padding: 28px 34px 24px;
       position: relative;
       box-shadow:
         0 24px 60px rgba(0, 0, 0, 0.75),
         inset 0 0 42px rgba(92, 62, 26, 0.28);
       user-select: text;
+    }
+
+    /* Handwritten nib/pen ink look across sheet */
+    #magazine-sheet.handwritten-mode {
+      font-family: 'Galada', 'Tiro Bangla', cursive;
+      --ink-primary: #1f1712;
+      --ink-secondary: #2e2219;
+    }
+
+    #magazine-sheet.handwritten-mode .letterpress-ink {
+      text-shadow:
+        0.5px 0.7px 0.55px rgba(28, 19, 12, 0.34),
+        -0.25px 0.3px 0.25px rgba(45, 31, 18, 0.22);
+    }
+
+    #magazine-sheet.handwritten-mode .masthead-title {
+      font-family: 'Galada', 'Tiro Bangla', cursive;
+      font-weight: 400;
+      font-size: 74px;
+      line-height: 1.48;
+      letter-spacing: 3px;
+      padding: 10px 0 18px;
+    }
+
+    #magazine-sheet.handwritten-mode [contenteditable="true"],
+    #magazine-sheet.handwritten-mode .toc-row,
+    #magazine-sheet.handwritten-mode .ad-vertical-text,
+    #magazine-sheet.handwritten-mode p,
+    #magazine-sheet.handwritten-mode div,
+    #magazine-sheet.handwritten-mode span {
+      font-family: 'Galada', 'Tiro Bangla', cursive;
+    }
+
+    #magazine-sheet.print-mode {
+      font-family: 'Noto Serif Bengali', 'Tiro Bangla', serif;
+    }
+
+    #magazine-sheet.print-mode .masthead-title {
+      font-family: 'Noto Serif Bengali', serif;
+      font-weight: 900;
+      font-size: 64px;
+      line-height: 1.42;
+      letter-spacing: 5px;
+      padding: 8px 0 14px;
+    }
+
+    #magazine-sheet.print-mode [contenteditable="true"],
+    #magazine-sheet.print-mode .toc-row,
+    #magazine-sheet.print-mode .ad-vertical-text,
+    #magazine-sheet.print-mode p,
+    #magazine-sheet.print-mode div,
+    #magazine-sheet.print-mode span {
+      font-family: 'Noto Serif Bengali', 'Tiro Bangla', serif;
     }
 
     /* Subtle newsprint fiber & ink-aging overlay */
@@ -146,40 +199,48 @@
       position: relative;
       z-index: 2;
       margin-bottom: 0;
+      overflow: visible;
     }
 
     .masthead-arch {
-      width: 82%;
+      width: 84%;
       margin: 0 auto;
       border-top: 3.5px solid var(--border-ink);
       border-left: 3.5px solid var(--border-ink);
       border-right: 3.5px solid var(--border-ink);
-      padding: 4px 4px 0;
+      padding: 6px 6px 4px;
       background: rgba(35, 25, 17, 0.03);
+      overflow: visible;
+      position: relative;
+      z-index: 4;
     }
 
     .masthead-inner-box {
       border-top: 1.5px solid var(--border-ink);
       border-left: 1.5px solid var(--border-ink);
       border-right: 1.5px solid var(--border-ink);
-      padding: 6px 14px 4px;
+      padding: 14px 18px 18px;
       text-align: center;
       position: relative;
+      overflow: visible;
     }
 
     .masthead-title {
-      font-family: 'Noto Serif Bengali', serif;
-      font-weight: 900;
+      font-family: 'Galada', 'Tiro Bangla', cursive;
+      font-weight: 400;
       font-size: 74px;
-      line-height: 1.04;
-      letter-spacing: 5px;
+      line-height: 1.48;
+      letter-spacing: 3px;
       color: var(--ink-primary);
       margin: 0;
-      padding: 2px 0 4px;
+      padding: 10px 0 18px;
+      overflow: visible;
+      display: block;
+      position: relative;
+      z-index: 5;
       text-shadow:
-        1.5px 1.5px 0 rgba(35, 25, 17, 0.25),
-        -0.5px -0.5px 0 rgba(255, 248, 230, 0.35);
-      transform: scaleY(1.06);
+        0.6px 0.8px 0.6px rgba(28, 19, 12, 0.35),
+        -0.3px 0.3px 0.3px rgba(255, 248, 230, 0.3);
     }
 
     /* Illustration Frame directly joined beneath the Masthead */
@@ -397,6 +458,11 @@
           <input type="file" id="ad-img-upload" accept="image/*" class="hidden" />
         </label>
 
+        <!-- Toggle Handwriting vs Print Style -->
+        <button id="toggle-writing-style-btn" type="button" class="bg-[#2f2318] hover:bg-[#423121] text-amber-200 text-xs sm:text-sm border border-amber-600/60 rounded-lg px-2.5 py-2 transition cursor-pointer font-semibold">
+          লেখা: হাতে লেখা কালি
+        </button>
+
         <!-- Toggle Edit Outlines -->
         <button id="toggle-guides-btn" type="button" class="bg-[#282019] hover:bg-[#362b22] text-amber-100 text-xs sm:text-sm border border-amber-800/60 rounded-lg px-2.5 py-2 transition cursor-pointer">
           এডিট বর্ডার: চালু
@@ -428,7 +494,7 @@
   <!-- Magazine Sheet Preview & Export Area -->
   <main class="canvas-viewport" id="canvas-viewport">
     <div class="scale-wrapper" id="scale-wrapper">
-      <div id="magazine-sheet" class="theme-sepia show-edit-guides letterpress-ink">
+      <div id="magazine-sheet" class="theme-sepia handwritten-mode show-edit-guides letterpress-ink">
 
         <!-- 1. ARCHITECTURAL MASTHEAD FRAME -->
         <div class="masthead-wrapper">
@@ -818,8 +884,6 @@
       const downloadBtn = document.getElementById('download-jpg-btn');
       const artUpload = document.getElementById('art-upload');
       const adImgUpload = document.getElementById('ad-img-upload');
-      const customImg = document.getElementById('custom-illustration-img');
-      const defaultSvg = document.getElementById('default-comet-svg');
       const toast = document.getElementById('toast-msg');
 
       // Store initial HTML of the sheet for instant Reset
@@ -946,7 +1010,6 @@
         if (availableWidth < targetWidth) {
           const scale = availableWidth / targetWidth;
           scaleWrapper.style.transform = `scale(${scale})`;
-          // Adjust viewport height to eliminate blank vertical space after CSS scaling
           const scaledHeight = sheet.offsetHeight * scale;
           viewport.style.height = `${scaledHeight + 48}px`;
         } else {
@@ -974,6 +1037,31 @@
         sheet.classList.add(e.target.value);
         showToast('কাগজের রঙ পরিবর্তন করা হয়েছে');
       });
+
+      // Toggle Hand-Written Ink vs Vintage Print Style
+      const toggleWritingStyleBtn = document.getElementById('toggle-writing-style-btn');
+      let isHandwritten = true;
+
+      if (toggleWritingStyleBtn) {
+        toggleWritingStyleBtn.addEventListener('click', () => {
+          isHandwritten = !isHandwritten;
+          if (isHandwritten) {
+            sheet.classList.remove('print-mode');
+            sheet.classList.add('handwritten-mode');
+            toggleWritingStyleBtn.textContent = 'লেখা: হাতে লেখা কালি';
+            showToast('হাতে লেখা কালি স্টাইল চালু হয়েছে');
+          } else {
+            sheet.classList.remove('handwritten-mode');
+            sheet.classList.add('print-mode');
+            toggleWritingStyleBtn.textContent = 'লেখা: ছাপাখানার অক্ষর';
+            showToast('ছাপাখানার অক্ষর স্টাইল চালু হয়েছে');
+          }
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(updateResponsiveScale);
+          }
+          updateResponsiveScale();
+        });
+      }
 
       // Toggle Editable Dashed Outlines
       toggleGuidesBtn.addEventListener('click', () => {
@@ -1041,10 +1129,13 @@
           return;
         }
 
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
         showToast('হাই-রেজোলিউশন JPG তৈরি হচ্ছে...', 4000);
         downloadBtn.disabled = true;
 
-        // Blur active focus & temporarily hide edit outlines, ad UI controls, and mobile CSS scale for a crisp 2x capture
         if (document.activeElement) {
           document.activeElement.blur();
         }
@@ -1056,13 +1147,16 @@
         scaleWrapper.style.transform = 'scale(1)';
 
         try {
-          await new Promise((r) => setTimeout(r, 120));
+          await new Promise((r) => setTimeout(r, 140));
 
           const canvas = await html2canvas(sheet, {
             scale: 2,
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#e3cb9c',
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 1200,
             logging: false
           });
 
