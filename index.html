@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ধূমকেতু (১৯২২) — ভিন্টেজ ম্যাগাজিন এডিটর ও JPG জেনারেটর</title>
+
+  <!-- Tailwind CSS for responsive UI controls -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- html2canvas for high-resolution JPG export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- Historical & Literary Bengali Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --paper-base: #e3cb9c;
+      --paper-mid: #d9be89;
+      --paper-dark: #c9ab72;
+      --ink-primary: #231911;
+      --ink-secondary: #36271b;
+      --ink-faint: rgba(35, 25, 17, 0.72);
+      --border-ink: #251a11;
+    }
+
+    body {
+      font-family: 'Hind Siliguri', 'Noto Serif Bengali', sans-serif;
+      background-color: #1c1713;
+      color: #f4ead8;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Paper Tone Themes */
+    .theme-sepia {
+      --paper-base: #e3cb9c;
+      --paper-mid: #d9be89;
+      --paper-dark: #c9ab72;
+      --ink-primary: #231911;
+      --ink-secondary: #36271b;
+      --border-ink: #251a11;
+    }
+
+    .theme-yellow {
+      --paper-base: #ebd89d;
+      --paper-mid: #e0c982;
+      --paper-dark: #cfb365;
+      --ink-primary: #211810;
+      --ink-secondary: #332518;
+      --border-ink: #211810;
+    }
+
+    .theme-cream {
+      --paper-base: #f2ead9;
+      --paper-mid: #e8dec8;
+      --paper-dark: #d9ccb0;
+      --ink-primary: #1a1613;
+      --ink-secondary: #2e2722;
+      --border-ink: #1a1613;
+    }
+
+    /* Responsive Scaling Wrapper so mobile screens fit the 760px print sheet cleanly */
+    .canvas-viewport {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px 8px 48px;
+      overflow: hidden;
+    }
+
+    .scale-wrapper {
+      width: 760px;
+      transform-origin: top center;
+      transition: transform 0.2s ease;
+    }
+
+    /* The Actual 1922 Magazine Sheet (760px fixed width for faithful print proportion) */
+    #magazine-sheet {
+      width: 760px;
+      background-color: var(--paper-base);
+      background-image:
+        radial-gradient(ellipse at 18% 12%, rgba(255, 248, 230, 0.34) 0%, transparent 48%),
+        radial-gradient(ellipse at 85% 22%, rgba(160, 120, 62, 0.22) 0%, transparent 52%),
+        radial-gradient(ellipse at 12% 88%, rgba(145, 105, 52, 0.26) 0%, transparent 50%),
+        radial-gradient(ellipse at 88% 92%, rgba(130, 92, 44, 0.24) 0%, transparent 45%),
+        linear-gradient(175deg, var(--paper-base) 0%, var(--paper-mid) 54%, var(--paper-dark) 100%);
+      color: var(--ink-primary);
+      font-family: 'Noto Serif Bengali', 'Tiro Bangla', serif;
+      padding: 28px 34px 24px;
+      position: relative;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        inset 0 0 42px rgba(92, 62, 26, 0.28);
+      user-select: text;
+    }
+
+    /* Subtle newsprint fiber & ink-aging overlay */
+    #magazine-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.55'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+      z-index: 1;
+    }
+
+    /* Slight antique letterpress ink spread */
+    .letterpress-ink {
+      text-shadow: 0.35px 0.35px 0.4px rgba(35, 25, 17, 0.35);
+    }
+
+    /* Contenteditable highlight styling */
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 2px;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .show-edit-guides [contenteditable="true"] {
+      background-color: rgba(158, 42, 43, 0.06);
+      box-shadow: 0 0 0 1px dashed rgba(158, 42, 43, 0.45);
+    }
+
+    [contenteditable="true"]:hover {
+      background-color: rgba(158, 42, 43, 0.1);
+      box-shadow: 0 0 0 1px dashed rgba(158, 42, 43, 0.75);
+    }
+
+    [contenteditable="true"]:focus {
+      background-color: rgba(255, 251, 240, 0.55);
+      box-shadow: 0 0 0 1.5px #8b1e1e;
+    }
+
+    /* Architectural Masthead Frame replicating the 1922 Dhumketu Header */
+    .masthead-wrapper {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 0;
+    }
+
+    .masthead-arch {
+      width: 82%;
+      margin: 0 auto;
+      border-top: 3.5px solid var(--border-ink);
+      border-left: 3.5px solid var(--border-ink);
+      border-right: 3.5px solid var(--border-ink);
+      padding: 4px 4px 0;
+      background: rgba(35, 25, 17, 0.03);
+    }
+
+    .masthead-inner-box {
+      border-top: 1.5px solid var(--border-ink);
+      border-left: 1.5px solid var(--border-ink);
+      border-right: 1.5px solid var(--border-ink);
+      padding: 6px 14px 4px;
+      text-align: center;
+      position: relative;
+    }
+
+    .masthead-title {
+      font-family: 'Noto Serif Bengali', serif;
+      font-weight: 900;
+      font-size: 74px;
+      line-height: 1.04;
+      letter-spacing: 5px;
+      color: var(--ink-primary);
+      margin: 0;
+      padding: 2px 0 4px;
+      text-shadow:
+        1.5px 1.5px 0 rgba(35, 25, 17, 0.25),
+        -0.5px -0.5px 0 rgba(255, 248, 230, 0.35);
+      transform: scaleY(1.06);
+    }
+
+    /* Illustration Frame directly joined beneath the Masthead */
+    .illustration-outer {
+      width: 93%;
+      margin: 0 auto;
+      border: 3.5px solid var(--border-ink);
+      padding: 3px;
+      background-color: var(--paper-mid);
+      position: relative;
+      z-index: 2;
+    }
+
+    .illustration-inner {
+      border: 1.5px solid var(--border-ink);
+      width: 100%;
+      height: 196px;
+      overflow: hidden;
+      position: relative;
+      background: #231911;
+    }
+
+    .illustration-inner img,
+    .illustration-inner svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Repeating Sawtooth / Triangle Ornamental Strip */
+    .sawtooth-strip {
+      height: 7px;
+      width: 100%;
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--border-ink) 0px,
+        var(--border-ink) 5px,
+        transparent 5px,
+        transparent 10px
+      );
+      position: relative;
+      z-index: 2;
+    }
+
+    .sawtooth-top {
+      clip-path: polygon(
+        0% 100%, 1% 0%, 2% 100%, 3% 0%, 4% 100%, 5% 0%, 6% 100%, 7% 0%, 8% 100%, 9% 0%,
+        10% 100%, 11% 0%, 12% 100%, 13% 0%, 14% 100%, 15% 0%, 16% 100%, 17% 0%, 18% 100%, 19% 0%,
+        20% 100%, 21% 0%, 22% 100%, 23% 0%, 24% 100%, 25% 0%, 26% 100%, 27% 0%, 28% 100%, 29% 0%,
+        30% 100%, 31% 0%, 32% 100%, 33% 0%, 34% 100%, 35% 0%, 36% 100%, 37% 0%, 38% 100%, 39% 0%,
+        40% 100%, 41% 0%, 42% 100%, 43% 0%, 44% 100%, 45% 0%, 46% 100%, 47% 0%, 48% 100%, 49% 0%,
+        50% 100%, 51% 0%, 52% 100%, 53% 0%, 54% 100%, 55% 0%, 56% 100%, 57% 0%, 58% 100%, 59% 0%,
+        60% 100%, 61% 0%, 62% 100%, 63% 0%, 64% 100%, 65% 0%, 66% 100%, 67% 0%, 68% 100%, 69% 0%,
+        70% 100%, 71% 0%, 72% 100%, 73% 0%, 74% 100%, 75% 0%, 76% 100%, 77% 0%, 78% 100%, 79% 0%,
+        80% 100%, 81% 0%, 82% 100%, 83% 0%, 84% 100%, 85% 0%, 86% 100%, 87% 0%, 88% 100%, 89% 0%,
+        90% 100%, 91% 0%, 92% 100%, 93% 0%, 94% 100%, 95% 0%, 96% 100%, 97% 0%, 98% 100%, 99% 0%, 100% 100%
+      );
+      background: var(--border-ink);
+      height: 5px;
+    }
+
+    .sawtooth-bottom {
+      clip-path: polygon(
+        0% 0%, 1% 100%, 2% 0%, 3% 100%, 4% 0%, 5% 100%, 6% 0%, 7% 100%, 8% 0%, 9% 100%,
+        10% 0%, 11% 100%, 12% 0%, 13% 100%, 14% 0%, 15% 100%, 16% 0%, 17% 100%, 18% 0%, 19% 100%,
+        20% 0%, 21% 100%, 22% 0%, 23% 100%, 24% 0%, 25% 100%, 26% 0%, 27% 100%, 28% 0%, 29% 100%,
+        30% 0%, 31% 100%, 32% 0%, 33% 100%, 34% 0%, 35% 100%, 36% 0%, 37% 100%, 38% 0%, 39% 100%,
+        40% 0%, 41% 100%, 42% 0%, 43% 100%, 44% 0%, 45% 100%, 46% 0%, 47% 100%, 48% 0%, 49% 100%,
+        50% 0%, 51% 100%, 52% 0%, 53% 100%, 54% 0%, 55% 100%, 56% 0%, 57% 100%, 58% 0%, 59% 100%,
+        60% 0%, 61% 100%, 62% 0%, 63% 100%, 64% 0%, 65% 100%, 66% 0%, 67% 100%, 68% 0%, 69% 100%,
+        70% 0%, 71% 100%, 72% 0%, 73% 100%, 74% 0%, 75% 100%, 76% 0%, 77% 100%, 78% 0%, 79% 100%,
+        80% 0%, 81% 100%, 82% 0%, 83% 100%, 84% 0%, 85% 100%, 86% 0%, 87% 100%, 88% 0%, 89% 100%,
+        90% 0%, 91% 100%, 92% 0%, 93% 100%, 94% 0%, 95% 100%, 96% 0%, 97% 100%, 98% 0%, 99% 100%, 100% 0%
+      );
+      background: var(--border-ink);
+      height: 5px;
+    }
+
+    /* Dotted TOC Leader Row */
+    .toc-row {
+      display: flex;
+      align-items: baseline;
+      font-size: 11.5px;
+      line-height: 1.55;
+      margin-bottom: 1px;
+    }
+
+    .toc-dots {
+      flex: 1;
+      border-bottom: 1.5px dotted var(--border-ink);
+      margin: 0 5px;
+      min-width: 14px;
+      opacity: 0.85;
+    }
+
+    /* Vintage Ornate Advertisement Box (Left Lower Section) */
+    .vintage-ad-frame {
+      border: 3px solid var(--border-ink);
+      background: linear-gradient(160deg, rgba(62, 44, 24, 0.22) 0%, rgba(168, 128, 68, 0.14) 50%, rgba(50, 35, 19, 0.26) 100%);
+      padding: 4px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .vintage-ad-inner {
+      border: 1.5px solid var(--border-ink);
+      display: grid;
+      grid-template-columns: 28px 1fr 28px;
+      grid-template-rows: auto 1fr auto;
+      min-height: 245px;
+    }
+
+    .ad-vertical-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      padding: 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ad-center-stage {
+      border-left: 1.5px solid var(--border-ink);
+      border-right: 1.5px solid var(--border-ink);
+      border-top: 1.5px solid var(--border-ink);
+      border-bottom: 1.5px solid var(--border-ink);
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 245, 218, 0.45), transparent 55%),
+        linear-gradient(180deg, rgba(145, 108, 56, 0.35) 0%, rgba(227, 203, 156, 0.55) 55%, rgba(125, 92, 46, 0.4) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 8px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Vintage 1922 Print Effect for Uploaded Ad Image */
+    .ad-vintage-filter {
+      filter: sepia(0.78) contrast(1.22) brightness(0.92) grayscale(0.25);
+      mix-blend-mode: multiply;
+    }
+
+    /* Full Poster Mode inside Vintage Ad Box */
+    .vintage-ad-inner.ad-full-poster .ad-vertical-text,
+    .vintage-ad-inner.ad-full-poster .ad-header-row,
+    .vintage-ad-inner.ad-full-poster .ad-footer-row {
+      display: none;
+    }
+
+    .vintage-ad-inner.ad-full-poster {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+    }
+
+    .vintage-ad-inner.ad-full-poster .ad-center-stage {
+      border: none;
+      padding: 0;
+      min-height: 245px;
+    }
+
+    /* Hide interactive ad toolbar buttons when exporting JPG */
+    .exporting-jpg .no-export {
+      display: none !important;
+    }
+
+    /* Toast notification */
+    #toast-msg {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Interactive Control Bar (Not included in JPG Download) -->
+  <header class="sticky top-0 z-50 bg-[#14100d]/95 backdrop-blur-md border-b border-amber-900/50 px-3 py-2.5 shadow-xl">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-amber-100 leading-tight">
+            ধূমকেতু (১৯২২) — লাইভ এডিটর
+          </h1>
+          <p class="text-[11px] text-amber-200/70 hidden sm:block">
+            যেকোনো লেখার ওপর ক্লিক করে এডিট করুন, তারপর JPG ডাউনলোড করুন
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Paper Theme Selector -->
+        <select id="paper-theme" aria-label="কাগজের রঙ" class="bg-[#282019] text-amber-100 text-xs sm:text-sm border border-amber-800/60 rounded-lg px-2.5 py-2 focus:outline-none focus:border-amber-500 cursor-pointer">
+          <option value="theme-sepia">১৯২২ মূল কাগজ (Sepia)</option>
+          <option value="theme-yellow">পুরোনো হলদেটে (Aged Yellow)</option>
+          <option value="theme-cream">পরিচ্ছন্ন ক্রিম (Clean Print)</option>
+        </select>
+
+        <!-- Upload Custom Comet Art -->
+        <label class="bg-[#282019] hover:bg-[#362b22] text-amber-100 text-xs sm:text-sm border border-amber-800/60 rounded-lg px-2.5 py-2 cursor-pointer transition flex items-center gap-1">
+          <span>প্রচ্ছদ ছবি</span>
+          <input type="file" id="art-upload" accept="image/*" class="hidden" />
+        </label>
+
+        <!-- Upload Custom Ad Picture -->
+        <label class="bg-[#2f2318] hover:bg-[#423121] text-amber-200 text-xs sm:text-sm border border-amber-600/60 rounded-lg px-2.5 py-2 cursor-pointer transition flex items-center gap-1 font-semibold">
+          <span>বিজ্ঞাপনের ছবি দিন</span>
+          <input type="file" id="ad-img-upload" accept="image/*" class="hidden" />
+        </label>
+
+        <!-- Toggle Edit Outlines -->
+        <button id="toggle-guides-btn" type="button" class="bg-[#282019] hover:bg-[#362b22] text-amber-100 text-xs sm:text-sm border border-amber-800/60 rounded-lg px-2.5 py-2 transition cursor-pointer">
+          এডিট বর্ডার: চালু
+        </button>
+
+        <!-- Reset Button -->
+        <button id="reset-btn" type="button" class="bg-[#33221d] hover:bg-[#472e27] text-amber-200 text-xs sm:text-sm border border-red-900/60 rounded-lg px-2.5 py-2 transition cursor-pointer">
+          রিসেট
+        </button>
+
+        <!-- Primary Download JPG Button -->
+        <button id="download-jpg-btn" type="button" class="bg-gradient-to-r from-amber-600 to-red-800 hover:from-amber-500 hover:to-red-700 text-white font-bold text-xs sm:text-sm rounded-lg px-3.5 py-2 shadow-lg shadow-red-950/50 transition flex items-center gap-1.5 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>JPG ডাউনলোড</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Helper Tip -->
+  <div class="max-w-3xl mx-auto px-3 pt-3 text-center">
+    <p class="text-xs text-amber-200/80 bg-[#261e17] border border-amber-900/40 rounded-lg py-1.5 px-3 inline-block">
+      টিপস: সরাসরি পাতার যেকোনো বাংলা লেখায় ট্যাপ করে নতুন লেখা লিখুন। ডাউনলোডের সময় লাল দাগগুলো স্বয়ংক্রিয়ভাবে মুছে যাবে।
+    </p>
+  </div>
+
+  <!-- Magazine Sheet Preview & Export Area -->
+  <main class="canvas-viewport" id="canvas-viewport">
+    <div class="scale-wrapper" id="scale-wrapper">
+      <div id="magazine-sheet" class="theme-sepia show-edit-guides letterpress-ink">
+
+        <!-- 1. ARCHITECTURAL MASTHEAD FRAME -->
+        <div class="masthead-wrapper">
+          <div class="masthead-arch">
+            <div class="masthead-inner-box">
+              <h1 class="masthead-title" contenteditable="true" id="field-masthead">ধূমকেতু</h1>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. ICONIC 1922 COMET WOODCUT ENGRAVING ILLUSTRATION -->
+        <div class="illustration-outer">
+          <div class="illustration-inner" id="illustration-container">
+            <!-- Custom uploaded image slot (hidden until user uploads) -->
+            <img id="custom-illustration-img" alt="ধূমকেতু প্রচ্ছদ চিত্র" class="hidden" />
+
+            <!-- Authentic 1922 Woodcut-style SVG Comet & Saturn Engraving -->
+            <svg id="default-comet-svg" viewBox="0 0 700 196" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#271c13" />
+                  <stop offset="65%" stop-color="#3c2b1c" />
+                  <stop offset="100%" stop-color="#584029" />
+                </linearGradient>
+                <linearGradient id="cometTail" x1="0" y1="0.4" x2="1" y2="0.6">
+                  <stop offset="0%" stop-color="#f3e1b8" stop-opacity="0.98" />
+                  <stop offset="45%" stop-color="#ecd5a3" stop-opacity="0.94" />
+                  <stop offset="85%" stop-color="#d8bc82" stop-opacity="0.55" />
+                  <stop offset="100%" stop-color="#c4a366" stop-opacity="0" />
+                </linearGradient>
+                <radialGradient id="planetGrad" cx="42%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#ebd7ad" />
+                  <stop offset="35%" stop-color="#bfa16c" />
+                  <stop offset="75%" stop-color="#594129" />
+                  <stop offset="100%" stop-color="#241910" />
+                </radialGradient>
+                <pattern id="woodcutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#231911" stroke-width="1.4" opacity="0.45" />
+                </pattern>
+                <pattern id="starDust" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <circle cx="6" cy="9" r="0.9" fill="#e8d4a7" opacity="0.55" />
+                  <circle cx="24" cy="5" r="1.2" fill="#f2e2be" opacity="0.7" />
+                  <circle cx="33" cy="21" r="0.8" fill="#dfc693" opacity="0.5" />
+                  <circle cx="14" cy="31" r="1.1" fill="#efe0bc" opacity="0.65" />
+                  <circle cx="29" cy="35" r="0.7" fill="#d8bc85" opacity="0.45" />
+                </pattern>
+              </defs>
+
+              <!-- Night Sky Base -->
+              <rect width="700" height="196" fill="url(#skyGrad)" />
+              <rect width="700" height="196" fill="url(#starDust)" />
+
+              <!-- Nebulous Vintage Clouds / Cosmic Texture -->
+              <g opacity="0.32" fill="#cbb07c">
+                <ellipse cx="140" cy="118" rx="95" ry="26" />
+                <ellipse cx="320" cy="108" rx="120" ry="30" />
+                <ellipse cx="520" cy="122" rx="115" ry="28" />
+                <ellipse cx="620" cy="92" rx="75" ry="22" />
+              </g>
+              <rect width="700" height="196" fill="url(#woodcutHatch)" opacity="0.55" />
+
+              <!-- Prominent Stars -->
+              <g fill="#f5e6c4">
+                <circle cx="72" cy="28" r="1.8" />
+                <circle cx="195" cy="22" r="2.1" />
+                <circle cx="365" cy="18" r="1.7" />
+                <circle cx="478" cy="26" r="2.2" />
+                <circle cx="515" cy="48" r="1.6" />
+                <circle cx="655" cy="25" r="1.9" />
+                <circle cx="668" cy="64" r="1.5" />
+                <circle cx="42" cy="126" r="1.6" />
+                <circle cx="445" cy="82" r="1.8" />
+              </g>
+
+              <!-- Ringed Planet (Saturn) on Upper Right matching 1922 cover -->
+              <g transform="translate(588, 38) rotate(-14)">
+                <!-- Back Ring -->
+                <ellipse cx="0" cy="0" rx="34" ry="8.5" fill="none" stroke="#e9d5a8" stroke-width="3.2" opacity="0.88" />
+                <!-- Planet Sphere -->
+                <circle cx="0" cy="0" r="11.5" fill="#e6cfa0" stroke="#231911" stroke-width="1" />
+                <path d="M -11 2 Q 0 5 11 2" fill="none" stroke="#473320" stroke-width="1.3" />
+                <!-- Front Ring Arc -->
+                <path d="M -34 0 A 34 8.5 0 0 0 34 0" fill="none" stroke="#f4e4bf" stroke-width="3.4" />
+              </g>
+
+              <!-- Sweeping Bright Comet Arc across the sky -->
+              <path d="M -12 72 Q 195 10 495 112 Q 215 44 -12 104 Z" fill="url(#cometTail)" />
+              <!-- Inner bright core streak of the comet -->
+              <path d="M -10 81 Q 185 24 445 103 Q 190 40 -10 93 Z" fill="#faf0d7" opacity="0.85" />
+
+              <!-- Foreground Curved Planet / Earth Horizon -->
+              <path d="M 48 196 C 145 108, 365 108, 462 196 Z" fill="url(#planetGrad)" stroke="#e9d5a8" stroke-width="1.6" />
+              <!-- Woodcut terrain craters & engraving lines on the curved planet -->
+              <g clip-path="inset(0 0 0 0)">
+                <path d="M 48 196 C 145 108, 365 108, 462 196 Z" fill="url(#woodcutHatch)" opacity="0.75" />
+                <ellipse cx="215" cy="146" rx="22" ry="7" fill="none" stroke="#332315" stroke-width="1.4" opacity="0.7" />
+                <ellipse cx="288" cy="158" rx="28" ry="8" fill="none" stroke="#332315" stroke-width="1.5" opacity="0.75" />
+                <ellipse cx="165" cy="168" rx="19" ry="6" fill="none" stroke="#332315" stroke-width="1.3" opacity="0.65" />
+                <ellipse cx="345" cy="176" rx="24" ry="7" fill="none" stroke="#281b10" stroke-width="1.4" opacity="0.7" />
+                <path d="M 110 175 Q 255 128 400 178" fill="none" stroke="#f0dec0" stroke-width="1" opacity="0.45" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 3. PUBLICATION FREQUENCY & EDITOR LINE -->
+        <div class="relative z-10 text-center mt-2 mb-1">
+          <div class="text-[13px] font-bold tracking-wide" contenteditable="true" id="field-freq">
+            সপ্তাহে দু'বার ক'রে বেরুবে
+          </div>
+
+          <div class="flex items-center justify-between px-2 mt-0.5 gap-2">
+            <div class="text-[11px] font-semibold" contenteditable="true" id="field-price-left">
+              [ বার্ষিক মূল্য ৩ টাকা ]
+            </div>
+            <div class="text-[18px] font-extrabold tracking-wide" contenteditable="true" id="field-editor">
+              সম্পাদক— কাজী নজরুল ইসলাম
+            </div>
+            <div class="text-[11px] font-semibold" contenteditable="true" id="field-price-right">
+              [ প্রতি সংখ্যা ২ পয়সা ]
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. ORNAMENTAL SAWTOOTH DATE BAR -->
+        <div class="my-1.5 relative z-10">
+          <div class="sawtooth-top"></div>
+          <div class="border-t border-b border-[#251a11] py-1 px-3 flex items-center justify-between bg-[#251a11]/[0.04]">
+            <div class="flex items-center gap-2 text-[12px] font-bold">
+              <span contenteditable="true" id="field-vol">১ম বর্ষ</span>
+              <span class="text-[20px] leading-none font-normal select-none">}</span>
+            </div>
+
+            <div class="text-[14px] font-extrabold tracking-wide text-center" contenteditable="true" id="field-date">
+              মঙ্গলবার—৩০শে শ্রাবণ, ১৩২৯; ১৫ই আগস্ট, ১৯২২
+            </div>
+
+            <div class="flex items-center gap-2 text-[12px] font-bold">
+              <span class="text-[20px] leading-none font-normal select-none">{</span>
+              <span contenteditable="true" id="field-issue">২য় সংখ্যা</span>
+            </div>
+          </div>
+          <div class="sawtooth-bottom"></div>
+        </div>
+
+        <!-- 5. UPPER CONTENT GRID: TABLE OF CONTENTS (সূচি) & SPECIAL NOTICE (বিশেষ দ্রষ্টব্য) -->
+        <div class="grid grid-cols-12 gap-3 pt-1.5 pb-2.5 border-b-2 border-[#251a11] relative z-10">
+
+          <!-- Left & Middle Columns: Table of Contents (সূচি) -->
+          <div class="col-span-8 pr-2 border-r border-[#251a11]/60">
+            <div class="grid grid-cols-2 gap-4">
+              <!-- TOC Column 1 -->
+              <div>
+                <div class="text-center font-extrabold text-[15px] mb-0.5" contenteditable="true" id="field-toc-heading">
+                  সূচি
+                </div>
+                <div class="flex justify-between text-[10.5px] font-bold border-b border-[#251a11]/50 pb-0.5 mb-1">
+                  <span contenteditable="true">বিষয়</span>
+                  <span contenteditable="true">পৃষ্ঠা</span>
+                </div>
+
+                <div contenteditable="true" id="field-toc-col1" class="space-y-0.5">
+                  <div class="toc-row"><span>১। সারথির পথ-খবর</span><span class="toc-dots"></span><span>১</span></div>
+                  <div class="toc-row"><span>২। কামাল পাশা (বিদ্রোহী গান)</span><span class="toc-dots"></span><span>২</span></div>
+                  <div class="toc-row"><span>৩। বোধন-বাঁশী</span><span class="toc-dots"></span><span>৩</span></div>
+                  <div class="toc-row"><span>(১) ধূমকেতু (কবিতা)</span><span class="toc-dots"></span><span>৩</span></div>
+                  <div class="toc-row"><span>৪। নিশীথ-প্রীতম</span><span class="toc-dots"></span><span>৪</span></div>
+                  <div class="toc-row"><span>(২) রাজবন্দীর জবানবন্দী</span><span class="toc-dots"></span><span>৫</span></div>
+                  <div class="toc-row"><span>৫। উপাসনার রহস্য-তত্ত্ব</span><span class="toc-dots"></span><span>৬</span></div>
+                  <div class="toc-row"><span>৬। প্রলয়োল্লাস (কবিতা)</span><span class="toc-dots"></span><span>৭</span></div>
+                </div>
+              </div>
+
+              <!-- TOC Column 2 + Errata (ভ্রম সংশোধন) -->
+              <div class="flex flex-col justify-between">
+                <div contenteditable="true" id="field-toc-col2" class="space-y-0.5 pt-1">
+                  <div class="toc-row"><span>৭। মহা-সমর</span><span class="toc-dots"></span><span>৭</span></div>
+                  <div class="toc-row pl-2"><span>(১) শাঁখারী পাড়া</span><span class="toc-dots"></span><span>৮</span></div>
+                  <div class="toc-row pl-2"><span>(২) ফুলের জলসা ও ব্যথার কথা</span><span class="toc-dots"></span><span>৮</span></div>
+                  <div class="toc-row"><span>৮। অগ্নি-গিরি</span><span class="toc-dots"></span><span>৯</span></div>
+                  <div class="toc-row"><span>৯। নারী-জাগরণ (প্রবন্ধ)</span><span class="toc-dots"></span><span>১০</span></div>
+                  <div class="toc-row"><span>১০। শিকল-ভাঙার গান</span><span class="toc-dots"></span><span>১১</span></div>
+                  <div class="toc-row"><span>১১। মুসলিম-জগৎ</span><span class="toc-dots"></span><span>১২</span></div>
+                </div>
+
+                <!-- Errata / ভ্রম সংশোধন -->
+                <div class="mt-2 pt-1 border-t border-[#251a11]/40">
+                  <div class="text-center font-bold text-[11.5px] mb-0.5" contenteditable="true" id="field-errata-title">
+                    ভ্রম সংশোধন
+                  </div>
+                  <p class="text-[10px] leading-[1.42] text-justify m-0" contenteditable="true" id="field-errata-body">
+                    ১ম সংখ্যার ‘বিদ্রোহী’ শীর্ষক কবিতার নীচের স্তবকে ‘মহা-ভয়’ স্থলে ‘মহা-প্রলয়’ ছাপা হইয়াছে এবং ঐ স্তবকের ১৪শ লাইনে ‘হাত জোড় ক’রে’ এই কথা কয়টি ছাপা পড়ে নাই।
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Special Notice (বিশেষ দ্রষ্টব্য) -->
+          <div class="col-span-4 pl-1 flex flex-col justify-center text-center">
+            <div class="font-extrabold text-[13px] underline underline-offset-2 mb-1.5" contenteditable="true" id="field-notice-title">
+              বিশেষ দ্রষ্টব্য
+            </div>
+            <div class="text-[11px] leading-[1.55] space-y-1.5" contenteditable="true" id="field-notice-body">
+              <p class="m-0 font-semibold">
+                জন্মাষ্টমী উপলক্ষে ছাপাখানা বন্ধ থাকায় মঙ্গলবারের ‘ধূমকেতু’ বুধবারে বেরুল।
+              </p>
+              <p class="m-0 font-bold pt-1">
+                কৰ্ম্ম-সচিব—“ধূমকেতু”
+              </p>
+              <p class="m-0 text-[10px]">
+                ৩০শে শ্রাবণ, ১৩২৯
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. LOWER SPLIT SECTION: VINTAGE BOXED AD (LEFT) + BOOK ANNOUNCEMENT (RIGHT) -->
+        <div class="grid grid-cols-12 gap-3.5 pt-2.5 pb-2 relative z-10">
+
+          <!-- Left Column (6 cols): Ornate Vintage Advertisement Box with Image Upload System -->
+          <div class="col-span-6">
+            <div class="vintage-ad-frame group">
+              <!-- Floating Ad Mini Controls (Hidden automatically on JPG Export) -->
+              <div class="no-export flex flex-wrap items-center justify-between gap-1 bg-[#1e1610]/95 text-amber-100 px-2 py-1 mb-1 rounded text-[10px] border border-amber-700/50">
+                <button type="button" id="trigger-ad-upload-btn" class="bg-amber-700 hover:bg-amber-600 text-white font-bold px-2 py-0.5 rounded cursor-pointer transition">
+                  + ছবি যোগ/বদলান
+                </button>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="toggle-ad-layout-btn" class="bg-[#33261b] hover:bg-[#473526] border border-amber-700/50 px-1.5 py-0.5 rounded cursor-pointer" title="ছবি ও লেখা একসাথে অথবা পুরো পোস্টার মোড">
+                    মোড: ছবি+লেখা
+                  </button>
+                  <button type="button" id="toggle-ad-vintage-btn" class="bg-[#33261b] hover:bg-[#473526] border border-amber-700/50 px-1.5 py-0.5 rounded cursor-pointer" title="১৯২২ সালের ছাপাখানার ইফেক্ট চালু/বন্ধ">
+                    ১৯২২ ইফেক্ট: চালু
+                  </button>
+                  <button type="button" id="toggle-ad-fit-btn" class="hidden bg-[#33261b] hover:bg-[#473526] border border-amber-700/50 px-1.5 py-0.5 rounded cursor-pointer" title="ছবির মাপ পরিবর্তন">
+                    ফিট: Contain
+                  </button>
+                  <button type="button" id="remove-ad-img-btn" class="hidden bg-red-900/80 hover:bg-red-800 text-amber-100 px-1.5 py-0.5 rounded cursor-pointer" title="বিজ্ঞাপনের ছবি মুছুন">
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div class="vintage-ad-inner" id="vintage-ad-inner">
+                <!-- Top Header Banner across all 3 grid columns -->
+                <div class="ad-header-row col-span-3 border-b border-[#251a11] py-1 px-2 text-center bg-[#251a11]/[0.08]">
+                  <div class="font-extrabold text-[12px] leading-tight" contenteditable="true" id="field-ad-top">
+                    বেঙ্গল পারফিউমারী এণ্ড ইণ্ডাষ্ট্রিয়াল ওয়ার্কস।
+                  </div>
+                </div>
+
+                <!-- Left Vertical Side Text -->
+                <div class="ad-vertical-text" contenteditable="true" id="field-ad-left">
+                  ত্বকের বর্ণ উজ্জ্বল ও কোমল করে।
+                </div>
+
+                <!-- Center Display Panel (Supports Text + Uploaded Picture or Full Poster Picture) -->
+                <div class="ad-center-stage" id="ad-center-stage">
+                  <div class="ad-text-top text-[12px] font-bold tracking-wide border-b border-[#251a11]/50 pb-0.5 w-full" contenteditable="true" id="field-ad-subtop">
+                    রূপ ও সৌন্দর্য্যের জন্য
+                  </div>
+
+                  <!-- Interactive Ad Picture Slot -->
+                  <div id="ad-image-slot" class="w-full my-1 flex flex-col items-center justify-center relative">
+                    <!-- Uploaded Ad Picture Preview -->
+                    <img
+                      id="ad-uploaded-img"
+                      alt="বিজ্ঞাপনের ছবি"
+                      class="hidden max-h-[108px] w-auto max-w-full object-contain ad-vintage-filter cursor-pointer"
+                      title="ছবি পরিবর্তন করতে ক্লিক করুন"
+                    />
+
+                    <!-- Subtle Clickable Placeholder Prompt (Hidden during JPG export) -->
+                    <div
+                      id="ad-upload-placeholder"
+                      class="no-export w-full py-1.5 px-2 my-0.5 border border-dashed border-[#251a11]/55 rounded bg-[#251a11]/[0.05] hover:bg-[#251a11]/[0.12] cursor-pointer transition flex items-center justify-center gap-1.5 text-[10.5px] font-bold text-[#251a11]/85"
+                    >
+                      <span>🖼️ এখানে বিজ্ঞাপনের ছবি বসাতে ক্লিক করুন</span>
+                    </div>
+                  </div>
+
+                  <div class="ad-text-main my-0.5">
+                    <div class="font-black text-[34px] leading-none tracking-wider text-[#231911]" contenteditable="true" id="field-ad-main">
+                      হিমালী
+                    </div>
+                  </div>
+
+                  <div class="ad-text-banner w-full bg-[#251a11] text-[#e6d1a6] py-1 px-1.5 font-extrabold text-[12.5px] tracking-wide" contenteditable="true" id="field-ad-banner">
+                    তুষারীভূত সৌন্দর্য্য-দ্রব্য
+                  </div>
+                </div>
+
+                <!-- Right Vertical Side Text -->
+                <div class="ad-vertical-text" contenteditable="true" id="field-ad-right">
+                  ব্যবহারকারিণী মাত্রই প্রশংসা করিবেন।
+                </div>
+
+                <!-- Bottom Footer Banner across all 3 grid columns -->
+                <div class="ad-footer-row col-span-3 border-t border-[#251a11] py-1 px-2 text-center bg-[#251a11]/[0.08]">
+                  <div class="font-bold text-[11px]" contenteditable="true" id="field-ad-bottom">
+                    সর্ব্বত্র সম্ভ্রান্ত দোকানে পাওয়া যায়।
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (6 cols): Literary / Book Promo ('অগ্নি-বীণা') -->
+          <div class="col-span-6 pl-1 flex flex-col justify-between">
+            <div>
+              <div class="text-center space-y-0.5">
+                <div class="text-[11px] font-bold" contenteditable="true" id="field-promo-kicker">
+                  ‘ধূমকেতু’-সারথি “বিদ্রোহী”-সৈনিক-কবি
+                </div>
+                <div class="text-[12px] font-extrabold" contenteditable="true" id="field-promo-author">
+                  কাজী নজরুল ইসলাম-এর
+                </div>
+                <div class="text-[11px] font-semibold" contenteditable="true" id="field-promo-type">
+                  কবিতার বই
+                </div>
+
+                <!-- Twin Bold Titles -->
+                <div class="flex justify-around items-center py-1">
+                  <span class="text-[17px] font-black tracking-wide" contenteditable="true" id="field-promo-title1">
+                    অগ্নি-বীণা!
+                  </span>
+                  <span class="text-[17px] font-black tracking-wide" contenteditable="true" id="field-promo-title2">
+                    অগ্নি-বীণা!!
+                  </span>
+                </div>
+
+                <div class="text-[10.5px] font-bold pb-1" contenteditable="true" id="field-promo-price">
+                  ছাপা হ’চ্চে।—দাম এক টাকা।
+                </div>
+              </div>
+
+              <!-- Justified Bengali Body Text -->
+              <p class="text-[10.3px] leading-[1.48] text-justify m-0" contenteditable="true" id="field-promo-body">
+                এতে থাক্‌বে, কবির আজ পর্যন্ত লেখা শ্রেষ্ঠ বারোটি কবিতা ও গান, যথা— ১। “বিদ্রোহী”, ২। “প্রলয়োল্লাস”, ৩। “কামাল পাশা”, ৪। “ধূমকেতু”, ৫। “খেয়া-পারের তরণী”, ৬। “আগমনী”, ৭। “রক্তাম্বর-ধারিণী মা”, ৮। “শাত-ইল-আরব”, ৯। “মোহররম”, ১০। “কোরবানী”, ১১। “ফাতেহা-ই-দোয়াজ্‌দহম্” এবং ১২। “আনোয়ার”। যাঁরা এই বিপুল-হৃদয় কবির সঙ্গে পরিচিত, তাঁরা জানেন তাঁর নাম দেশব্যাপী হ’য়ে পড়েছে, কিন্তু তাঁর বই নেই। সেজন্যে অনেককেই হতাশ হ’তে হ’ত। আর সে অভাব রইল না। শীঘ্রই “অগ্নি-বীণা” বেরুচ্ছে। যাঁরা আগে থেকে টাকা পাঠিয়ে দেবেন, তাঁদের রেজিষ্টারি ক’রে বই পাঠানো হবে। যাঁদের নাম ভিঃ পিঃ-তে থাকবে, তাঁদের পরে কিংবা না-ও মিলতে পারে। কেননা প্রথম সংস্করণ সীমাবদ্ধ।
+              </p>
+            </div>
+
+            <!-- Publisher Signature -->
+            <div class="text-right mt-1.5 pt-1 border-t border-[#251a11]/30">
+              <div class="text-[10.5px] font-bold" contenteditable="true" id="field-promo-pub">
+                গ্রন্থকার—৭নং প্রতাপ চাটুজ্জ্যে লেন, কলিকাতা।
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. BOTTOM PRINTER COLOPHON & ARCHIVAL FOOTER -->
+        <div class="border-t-2 border-[#251a11] pt-1 text-center relative z-10">
+          <div class="text-[9.8px] font-semibold tracking-tight" contenteditable="true" id="field-colophon">
+            মেটকাফ প্রেসে আফজালউল হক কর্তৃক মুদ্রিত ও প্রকাশিত। কার্যালয়— ৩২ নং কলেজ স্ট্রীট, কলিকাতা।
+          </div>
+        </div>
+
+        <div class="mt-2 pt-1 flex items-end justify-between relative z-10">
+          <span class="w-12"></span>
+          <div class="text-[22px] font-bold tracking-wide text-[#231911]/85" contenteditable="true" id="field-archive-credit">
+            ধূমকেতু আর্কাইভ সংগ্রহ
+          </div>
+          <div class="text-[12px] font-bold text-[#231911]/80" contenteditable="true" id="field-page-num">
+            ৭১
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Status Toast -->
+  <div id="toast-msg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-amber-950 text-amber-100 border border-amber-500/60 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold shadow-2xl opacity-0 pointer-events-none">
+    JPG তৈরি হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...
+  </div>
+
+  <script>
+    (function () {
+      const sheet = document.getElementById('magazine-sheet');
+      const scaleWrapper = document.getElementById('scale-wrapper');
+      const viewport = document.getElementById('canvas-viewport');
+      const themeSelect = document.getElementById('paper-theme');
+      const toggleGuidesBtn = document.getElementById('toggle-guides-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const downloadBtn = document.getElementById('download-jpg-btn');
+      const artUpload = document.getElementById('art-upload');
+      const adImgUpload = document.getElementById('ad-img-upload');
+      const customImg = document.getElementById('custom-illustration-img');
+      const defaultSvg = document.getElementById('default-comet-svg');
+      const toast = document.getElementById('toast-msg');
+
+      // Store initial HTML of the sheet for instant Reset
+      const initialSheetHTML = sheet.innerHTML;
+      let guidesVisible = true;
+      let adFullPosterMode = false;
+      let adVintageEffect = true;
+      let adFitCover = false;
+
+      // Show brief toast notification
+      function showToast(message, duration = 2600) {
+        toast.textContent = message;
+        toast.style.opacity = '1';
+        toast.style.transform = 'translate(-50%, 0)';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translate(-50%, 8px)';
+        }, duration);
+      }
+
+      // Bind interactive controls inside the Vintage Ad Box (re-runnable after Reset)
+      function bindAdBoxControls() {
+        const triggerAdUploadBtn = document.getElementById('trigger-ad-upload-btn');
+        const adUploadPlaceholder = document.getElementById('ad-upload-placeholder');
+        const adUploadedImg = document.getElementById('ad-uploaded-img');
+        const toggleAdLayoutBtn = document.getElementById('toggle-ad-layout-btn');
+        const toggleAdVintageBtn = document.getElementById('toggle-ad-vintage-btn');
+        const toggleAdFitBtn = document.getElementById('toggle-ad-fit-btn');
+        const removeAdImgBtn = document.getElementById('remove-ad-img-btn');
+        const vintageAdInner = document.getElementById('vintage-ad-inner');
+        const adTextMain = sheet.querySelector('.ad-text-main');
+        const adTextTop = sheet.querySelector('.ad-text-top');
+        const adTextBanner = sheet.querySelector('.ad-text-banner');
+
+        if (!triggerAdUploadBtn) return;
+
+        const openAdFilePicker = () => adImgUpload.click();
+        triggerAdUploadBtn.addEventListener('click', openAdFilePicker);
+        if (adUploadPlaceholder) adUploadPlaceholder.addEventListener('click', openAdFilePicker);
+        if (adUploadedImg) adUploadedImg.addEventListener('click', openAdFilePicker);
+
+        // Apply layout mode (Image + Text vs Full Poster Image)
+        function syncAdVisualState() {
+          const hasImage = adUploadedImg && !adUploadedImg.classList.contains('hidden');
+
+          if (adFullPosterMode) {
+            vintageAdInner.classList.add('ad-full-poster');
+            toggleAdLayoutBtn.textContent = 'মোড: শুধু পোস্টার';
+            if (adTextTop) adTextTop.classList.add('hidden');
+            if (adTextMain) adTextMain.classList.add('hidden');
+            if (adTextBanner) adTextBanner.classList.add('hidden');
+            if (adUploadedImg) {
+              adUploadedImg.classList.remove('max-h-[108px]');
+              adUploadedImg.classList.add('w-full', 'h-full', 'max-h-[245px]');
+            }
+          } else {
+            vintageAdInner.classList.remove('ad-full-poster');
+            toggleAdLayoutBtn.textContent = 'মোড: ছবি+লেখা';
+            if (adTextTop) adTextTop.classList.remove('hidden');
+            if (adTextMain) adTextMain.classList.remove('hidden');
+            if (adTextBanner) adTextBanner.classList.remove('hidden');
+            if (adUploadedImg) {
+              adUploadedImg.classList.remove('w-full', 'h-full', 'max-h-[245px]');
+              adUploadedImg.classList.add('max-h-[108px]');
+            }
+          }
+
+          if (adUploadedImg) {
+            adUploadedImg.classList.toggle('ad-vintage-filter', adVintageEffect);
+            adUploadedImg.style.objectFit = adFitCover ? 'cover' : 'contain';
+          }
+          toggleAdVintageBtn.textContent = adVintageEffect ? '১৯২২ ইফেক্ট: চালু' : '১৯২২ ইফেক্ট: বন্ধ';
+          toggleAdFitBtn.textContent = adFitCover ? 'ফিট: Cover' : 'ফিট: Contain';
+
+          if (hasImage) {
+            removeAdImgBtn.classList.remove('hidden');
+            toggleAdFitBtn.classList.remove('hidden');
+            if (adUploadPlaceholder) adUploadPlaceholder.classList.add('hidden');
+          } else {
+            removeAdImgBtn.classList.add('hidden');
+            toggleAdFitBtn.classList.add('hidden');
+            if (adUploadPlaceholder) adUploadPlaceholder.classList.remove('hidden');
+          }
+
+          updateResponsiveScale();
+        }
+
+        toggleAdLayoutBtn.addEventListener('click', () => {
+          adFullPosterMode = !adFullPosterMode;
+          syncAdVisualState();
+          showToast(adFullPosterMode ? 'পুরো বক্স জুড়ে পোস্টার মোড চালু হয়েছে' : 'ছবি ও লেখা একসাথে মোড চালু হয়েছে');
+        });
+
+        toggleAdVintageBtn.addEventListener('click', () => {
+          adVintageEffect = !adVintageEffect;
+          syncAdVisualState();
+          showToast(adVintageEffect ? '১৯২২ সালের ছাপাখানার ইফেক্ট চালু হয়েছে' : 'ছবির আসল রঙ রাখা হয়েছে');
+        });
+
+        toggleAdFitBtn.addEventListener('click', () => {
+          adFitCover = !adFitCover;
+          syncAdVisualState();
+        });
+
+        removeAdImgBtn.addEventListener('click', () => {
+          adUploadedImg.src = '';
+          adUploadedImg.classList.add('hidden');
+          adImgUpload.value = '';
+          adFullPosterMode = false;
+          syncAdVisualState();
+          showToast('বিজ্ঞাপনের ছবি সরানো হয়েছে');
+        });
+
+        // Expose sync function on sheet for file upload handler
+        sheet._syncAdVisualState = syncAdVisualState;
+        syncAdVisualState();
+      }
+
+      // Responsive scaling for mobile & tablet screens without altering the 760px print geometry
+      function updateResponsiveScale() {
+        const availableWidth = window.innerWidth - 16;
+        const targetWidth = 760;
+        if (availableWidth < targetWidth) {
+          const scale = availableWidth / targetWidth;
+          scaleWrapper.style.transform = `scale(${scale})`;
+          // Adjust viewport height to eliminate blank vertical space after CSS scaling
+          const scaledHeight = sheet.offsetHeight * scale;
+          viewport.style.height = `${scaledHeight + 48}px`;
+        } else {
+          scaleWrapper.style.transform = 'scale(1)';
+          viewport.style.height = 'auto';
+        }
+      }
+
+      window.addEventListener('resize', updateResponsiveScale);
+      window.addEventListener('load', () => {
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(updateResponsiveScale);
+        }
+        updateResponsiveScale();
+      });
+
+      // Recompute height when user types multi-line text
+      sheet.addEventListener('input', () => {
+        updateResponsiveScale();
+      });
+
+      // Paper Tone Switcher
+      themeSelect.addEventListener('change', (e) => {
+        sheet.classList.remove('theme-sepia', 'theme-yellow', 'theme-cream');
+        sheet.classList.add(e.target.value);
+        showToast('কাগজের রঙ পরিবর্তন করা হয়েছে');
+      });
+
+      // Toggle Editable Dashed Outlines
+      toggleGuidesBtn.addEventListener('click', () => {
+        guidesVisible = !guidesVisible;
+        if (guidesVisible) {
+          sheet.classList.add('show-edit-guides');
+          toggleGuidesBtn.textContent = 'এডিট বর্ডার: চালু';
+        } else {
+          sheet.classList.remove('show-edit-guides');
+          toggleGuidesBtn.textContent = 'এডিট বর্ডার: বন্ধ';
+        }
+      });
+
+      // Custom Illustration Upload
+      artUpload.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const imgEl = document.getElementById('custom-illustration-img');
+          const svgEl = document.getElementById('default-comet-svg');
+          imgEl.src = ev.target.result;
+          imgEl.classList.remove('hidden');
+          svgEl.classList.add('hidden');
+          showToast('নতুন প্রচ্ছদ ছবি যুক্ত হয়েছে');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Custom Advertisement Picture Upload (Bottom-Left Ad Section)
+      adImgUpload.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const adImgEl = document.getElementById('ad-uploaded-img');
+          if (!adImgEl) return;
+          adImgEl.src = ev.target.result;
+          adImgEl.classList.remove('hidden');
+          if (typeof sheet._syncAdVisualState === 'function') {
+            sheet._syncAdVisualState();
+          }
+          showToast('বিজ্ঞাপনের ছবি যুক্ত হয়েছে!');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Reset to Original 1922 Content
+      resetBtn.addEventListener('click', () => {
+        sheet.innerHTML = initialSheetHTML;
+        artUpload.value = '';
+        adImgUpload.value = '';
+        adFullPosterMode = false;
+        adVintageEffect = true;
+        adFitCover = false;
+        bindAdBoxControls();
+        updateResponsiveScale();
+        showToast('মূল ১৯২২ সংস্করণে ফিরে যাওয়া হয়েছে');
+      });
+
+      // High-Resolution JPG Export
+      downloadBtn.addEventListener('click', async () => {
+        if (typeof html2canvas === 'undefined') {
+          showToast('এক্সপোর্ট লাইব্রেরি লোড হচ্ছে, কয়েক সেকেন্ড পর আবার চেষ্টা করুন।');
+          return;
+        }
+
+        showToast('হাই-রেজোলিউশন JPG তৈরি হচ্ছে...', 4000);
+        downloadBtn.disabled = true;
+
+        // Blur active focus & temporarily hide edit outlines, ad UI controls, and mobile CSS scale for a crisp 2x capture
+        if (document.activeElement) {
+          document.activeElement.blur();
+        }
+        const hadGuides = sheet.classList.contains('show-edit-guides');
+        sheet.classList.remove('show-edit-guides');
+        sheet.classList.add('exporting-jpg');
+
+        const prevTransform = scaleWrapper.style.transform;
+        scaleWrapper.style.transform = 'scale(1)';
+
+        try {
+          await new Promise((r) => setTimeout(r, 120));
+
+          const canvas = await html2canvas(sheet, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#e3cb9c',
+            logging: false
+          });
+
+          const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+          const link = document.createElement('a');
+          link.download = 'dhumketu-1922-cover.jpg';
+          link.href = jpgDataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          showToast('সফলভাবে dhumketu-1922-cover.jpg ডাউনলোড হয়েছে!');
+        } catch (err) {
+          console.error('JPG Export Error:', err);
+          showToast('ডাউনলোডে সমস্যা হয়েছে, অনুগ্রহ করে আবার চেষ্টা করুন।');
+        } finally {
+          scaleWrapper.style.transform = prevTransform;
+          sheet.classList.remove('exporting-jpg');
+          if (hadGuides) {
+            sheet.classList.add('show-edit-guides');
+          }
+          downloadBtn.disabled = false;
+          updateResponsiveScale();
+        }
+      });
+
+      // Initialize Ad Box Controls and Scale
+      bindAdBoxControls();
+      updateResponsiveScale();
+    })();
+  </script>
+</body>
+</html>
